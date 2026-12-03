@@ -1,5 +1,6 @@
 export const kinds=['url','app','hotkey','text','folder','next','prev','back','script','chain','delay','unsupported'];
-export const MAX_ARGS=32, MAX_ARG=4096;
+export const MAX_ARGS=32, MAX_ARG=4096, MAX_PAGES=40;
+export const VERSION=2, SAVE_KEY='decklight-v2', LEGACY_KEY='decklight-v1';
 
 export function checkAction(a,depth=0){
   if(!a||!kinds.includes(a.kind)||typeof a.value!=='string'||a.value.length>16384||depth>1) throw Error('action');
@@ -11,9 +12,9 @@ export function checkAction(a,depth=0){
 }
 
 export function valid(data){
-  if(!data||data.version!==1||!Array.isArray(data.profiles)||!Number.isInteger(data.columns)||data.columns<3||data.columns>16||!Number.isInteger(data.rows)||data.rows<1||data.rows>8||data.profiles.length<1||data.profiles.length>30) throw Error('structure');
+  if(!data||![1,2].includes(data.version)||!Array.isArray(data.profiles)||!Number.isInteger(data.columns)||data.columns<3||data.columns>16||!Number.isInteger(data.rows)||data.rows<1||data.rows>8||data.profiles.length<1||data.profiles.length>30) throw Error('structure');
   for(const p of data.profiles){
-    if(typeof p.id!=='string'||typeof p.name!=='string'||p.name.length>80||!Array.isArray(p.pages)||p.pages.length<1||p.pages.length>40) throw Error('profile');
+    if(typeof p.id!=='string'||typeof p.name!=='string'||p.name.length>80||!Array.isArray(p.pages)||p.pages.length<1||p.pages.length>MAX_PAGES) throw Error('profile');
     for(const page of p.pages){
       if(typeof page.id!=='string'||typeof page.name!=='string'||page.name.length>80||!Array.isArray(page.keys)||page.keys.length>128||page.parent!==undefined&&typeof page.parent!=='string') throw Error('page');
       for(const item of page.keys){
@@ -25,12 +26,22 @@ export function valid(data){
   return data;
 }
 
-/** Normalizes older saves: drops dangling folder parents. Never adds data that older versions lack. */
+/** Normalizes older saves (v1 becomes v2): drops dangling or cyclic folder parents. Never adds data that older versions lack. */
 export function migrate(data){
+  data.version=VERSION;
   for(const p of data.profiles){
     const ids=new Set(p.pages.map(x=>x.id));
     for(const page of p.pages){
       if(page.parent!==undefined&&(!ids.has(page.parent)||page.parent===page.id)) delete page.parent;
+    }
+    // climb each chain; the first page whose parent was already visited closes a cycle: cut it there
+    const byId=new Map(p.pages.map(x=>[x.id,x]));
+    for(const start of p.pages){
+      const seen=new Set([start.id]);
+      for(let c=start;c.parent!==undefined;){
+        if(seen.has(c.parent)){delete c.parent;break}
+        seen.add(c.parent);c=byId.get(c.parent);
+      }
     }
     // a profile made only of folders would leave no top-level page
     if(p.pages.every(x=>x.parent)) delete p.pages[0].parent;
@@ -78,3 +89,58 @@ export function walkActions(data,fn){
 export const scriptsIn=data=>{const out=[];walkActions(data,a=>{if(a.kind==='script')out.push(a)});return out};
 /** Scripts coming from a file must never run until the user explicitly approves them. */
 export function stripApprovals(data){walkActions(data,a=>{if(a.kind==='script')a.approved=false});return data}
+
+/** Compares two script actions by what actually runs. */
+const sameScript=(a,b)=>a.value===b.value&&JSON.stringify(a.args||[])===JSON.stringify(b.args||[]);
+const scriptSlots=a=>a?[a,...(a.kind==='chain'?a.steps||[]:[])]:[];
+
+/** Sets `approved` on every script of `next` (main action then chain steps, matched by position).
+ *  An unchanged path and arguments keep the previous state; anything else needs `ask(script)` to return true. */
+export function reconcileApprovals(prev,next,ask){
+  const before=scriptSlots(prev),after=scriptSlots(next);
+  after.forEach((x,i)=>{
+    if(x.kind!=='script') return;
+    const o=before[i];
+    if(o&&o.kind==='script'&&sameScript(o,x)) x.approved=o.approved===true;
+    else x.approved=ask(x)===true;
+  });
+  return next;
+}
+
+/** One argument per line; inner empty lines are kept as empty arguments, only the last empty line is dropped. */
+export function parseArgs(text){
+  const lines=String(text).replace(/\r\n?/g,'\n').split('\n');
+  if(lines[lines.length-1]==='') lines.pop();
+  return lines;
+}
+
+export const canAddPages=(profile,n=1)=>profile.pages.length+n<=MAX_PAGES;
+
+/** Folders no key leads to any more are cleaned up: empty ones (only a back key) are deleted,
+ *  others are detached (parent removed) so they become ordinary top-level pages and keep their keys. */
+export function pruneFolders(profile){
+  for(let guard=0;guard<=MAX_PAGES;guard++){
+    const reach=new Set(profile.pages.filter(p=>!p.parent).map(p=>p.id));
+    for(let grew=true;grew;){
+      grew=false;
+      for(const p of profile.pages) if(reach.has(p.id)) for(const k of p.keys)
+        for(const a of scriptSlots(k.action)) if(a.kind==='folder'&&!reach.has(a.value)&&profile.pages.some(x=>x.id===a.value&&x.parent)){reach.add(a.value);grew=true}
+    }
+    const lost=profile.pages.filter(p=>p.parent&&!reach.has(p.id));
+    if(!lost.length) return profile;
+    const empty=p=>p.keys.every(k=>k.action.kind==='back');
+    const gone=lost.filter(empty);
+    if(gone.length) profile.pages=profile.pages.filter(p=>!gone.includes(p));
+    else delete lost[0].parent;
+    for(const p of profile.pages) if(p.parent&&!profile.pages.some(x=>x.id===p.parent)) delete p.parent;
+  }
+  return profile;
+}
+
+/** Reads the current save (v2), else the v1 save of earlier versions (left untouched). Returns null if none is usable. */
+export function loadSave(storage,check=valid){
+  for(const key of [SAVE_KEY,LEGACY_KEY]){
+    try{const raw=storage.getItem(key);if(raw) return migrate(check(JSON.parse(raw)))}catch{}
+  }
+  return null;
+}

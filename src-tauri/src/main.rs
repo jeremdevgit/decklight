@@ -91,20 +91,20 @@ fn type_text(value: String) -> Result<(), String> {
 #[tauri::command]
 fn open_target(target: String, kind: String) -> Result<(), String> {
     if target.is_empty() || target.len() > 2048 {
-        return Err("Invalid target".into());
+        return Err("err_invalid_target".into());
     }
     if kind == "url" {
         let parsed = url::Url::parse(&target).map_err(|e| e.to_string())?;
         if !matches!(parsed.scheme(), "http" | "https" | "mailto") {
-            return Err("Only http, https and mailto URLs are allowed".into());
+            return Err("err_url_scheme".into());
         }
     } else if kind == "app" {
         let path = std::path::Path::new(&target);
         if !path.is_absolute() || !path.exists() {
-            return Err("Choose an existing absolute path".into());
+            return Err("err_app_path".into());
         }
     } else {
-        return Err("Unknown target type".into());
+        return Err("err_target_type".into());
     }
     opener::open(&target).map_err(|e| e.to_string())
 }
@@ -116,14 +116,14 @@ const MAX_SCRIPT_ARG_LEN: usize = 4096;
 /// are passed one by one: nothing is ever interpreted by a shell.
 fn check_script(program: &str, args: &[String]) -> Result<(), String> {
     if program.is_empty() || program.len() > 2048 || program.contains('\0') {
-        return Err("Invalid script path".into());
+        return Err("err_script_path".into());
     }
     let path = std::path::Path::new(program);
     if !path.is_absolute() {
-        return Err("Choose an absolute script path".into());
+        return Err("err_script_relative".into());
     }
     if !path.is_file() {
-        return Err("Script not found".into());
+        return Err("err_script_not_found".into());
     }
     let ext = path
         .extension()
@@ -132,16 +132,14 @@ fn check_script(program: &str, args: &[String]) -> Result<(), String> {
         .unwrap_or_default();
     if ext == "bat" || ext == "cmd" {
         // Windows runs these through cmd.exe, which re-parses arguments.
-        return Err(
-            "Batch files are not supported; use an executable or PowerShell/Python directly".into(),
-        );
+        return Err("err_script_batch".into());
     }
     if args.len() > MAX_SCRIPT_ARGS
         || args
             .iter()
             .any(|a| a.len() > MAX_SCRIPT_ARG_LEN || a.contains('\0'))
     {
-        return Err("Invalid script arguments".into());
+        return Err("err_script_args".into());
     }
     Ok(())
 }
@@ -202,7 +200,29 @@ mod tests {
         assert!(check_script(exe, &["x".repeat(4097)]).is_err());
         assert!(check_script(exe, &["a\0b".into()]).is_err());
         assert!(check_script("/tmp\0/x", &[]).is_err());
-        assert!(check_script("C:\\x\\run.BAT", &[]).is_err());
+    }
+
+    #[test]
+    fn batch_files_are_refused_whatever_the_case() {
+        let dir = std::env::temp_dir().join(format!("decklight-bat-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        for name in ["run.bat", "run.BAT", "run.cmd", "run.Cmd"] {
+            let file = dir.join(name);
+            std::fs::write(&file, "echo hi").unwrap();
+            assert_eq!(
+                check_script(file.to_str().unwrap(), &[]),
+                Err("err_script_batch".to_string()),
+                "{name}"
+            );
+        }
+        let ok = dir.join("run.sh");
+        std::fs::write(&ok, "echo hi").unwrap();
+        assert!(check_script(ok.to_str().unwrap(), &[]).is_ok());
+        assert_eq!(
+            check_script(dir.join("missing.bat").to_str().unwrap(), &[]),
+            Err("err_script_not_found".to_string())
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[cfg(unix)]
