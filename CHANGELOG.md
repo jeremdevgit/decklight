@@ -1,5 +1,17 @@
 # Changelog / Journal des changements
 
+## Unreleased / Non publié
+
+- Folders: a folder action opens a sub-grid of keys with a back key; new "next page" and "previous page" actions navigate between pages. Existing profiles load unchanged (tested migration).
+- Stream Deck import now keeps folders (open child / back to parent) and page navigation as real folders and next/previous actions.
+- Script actions: run a local program or script with separate arguments, launched directly without a shell. Scripts coming from an imported profile are disabled until you explicitly confirm them, and the full path is always shown.
+- Dependencies: Tauri 2.13, Vite 8.4, `cookie` 0.18.3 (RUSTSEC-2026-0594), `url` 2.5.9 (RUSTSEC-2026-0592).
+
+- Dossiers : une action dossier ouvre une sous-grille de touches avec une touche retour ; de nouvelles actions « page suivante » et « page précédente » permettent de naviguer entre les pages. Les profils existants se chargent sans changement (migration testée).
+- L’import Stream Deck conserve désormais les dossiers (ouvrir un sous-profil / retour au parent) et la navigation entre pages sous forme de vrais dossiers et d’actions suivante/précédente.
+- Actions script : lancer un programme ou un script local avec des arguments séparés, directement et sans shell. Les scripts d’un profil importé sont désactivés tant que vous ne les confirmez pas explicitement, et le chemin complet est toujours affiché.
+- Dépendances : Tauri 2.13, Vite 8.4, `cookie` 0.18.3 (RUSTSEC-2026-0594), `url` 2.5.9 (RUSTSEC-2026-0592).
+
 ## 0.2.1 — 2026-11-11
 
 - Ship installers on every platform: a universal macOS disk image (`.dmg`, Apple silicon and Intel) replaces the ZIP archives, and Linux gains an AppImage next to the `.deb`.

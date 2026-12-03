@@ -109,6 +109,59 @@ fn open_target(target: String, kind: String) -> Result<(), String> {
     opener::open(&target).map_err(|e| e.to_string())
 }
 
+const MAX_SCRIPT_ARGS: usize = 32;
+const MAX_SCRIPT_ARG_LEN: usize = 4096;
+
+/// Checks a script request. The program must be an existing absolute file and the arguments
+/// are passed one by one: nothing is ever interpreted by a shell.
+fn check_script(program: &str, args: &[String]) -> Result<(), String> {
+    if program.is_empty() || program.len() > 2048 || program.contains('\0') {
+        return Err("Invalid script path".into());
+    }
+    let path = std::path::Path::new(program);
+    if !path.is_absolute() {
+        return Err("Choose an absolute script path".into());
+    }
+    if !path.is_file() {
+        return Err("Script not found".into());
+    }
+    let ext = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.to_ascii_lowercase())
+        .unwrap_or_default();
+    if ext == "bat" || ext == "cmd" {
+        // Windows runs these through cmd.exe, which re-parses arguments.
+        return Err(
+            "Batch files are not supported; use an executable or PowerShell/Python directly".into(),
+        );
+    }
+    if args.len() > MAX_SCRIPT_ARGS
+        || args
+            .iter()
+            .any(|a| a.len() > MAX_SCRIPT_ARG_LEN || a.contains('\0'))
+    {
+        return Err("Invalid script arguments".into());
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn run_script(program: String, args: Vec<String>) -> Result<(), String> {
+    check_script(&program, &args)?;
+    let mut child = std::process::Command::new(&program)
+        .args(&args)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .map_err(|e| e.to_string())?;
+    std::thread::spawn(move || {
+        let _ = child.wait();
+    });
+    Ok(())
+}
+
 fn main() {
     tauri::Builder::default()
         .manage(device::DeviceRuntime::default())
@@ -116,6 +169,7 @@ fn main() {
             send_hotkey,
             type_text,
             open_target,
+            run_script,
             device::list_decks,
             device::connect_deck,
             device::disconnect_deck,
@@ -134,5 +188,33 @@ mod tests {
         assert!(map_key("F12").is_ok());
         assert!(map_key("F99").is_err());
         assert!(map_key("Shell").is_err());
+    }
+
+    #[test]
+    fn script_checks_reject_unsafe_requests() {
+        let exe = std::env::current_exe().unwrap();
+        let exe = exe.to_str().unwrap();
+        assert!(check_script(exe, &["a b".into(), "$(x); y".into()]).is_ok());
+        assert!(check_script("", &[]).is_err());
+        assert!(check_script("relative/script.sh", &[]).is_err());
+        assert!(check_script("/nonexistent/script.sh", &[]).is_err());
+        assert!(check_script(exe, &vec!["a".to_string(); 33]).is_err());
+        assert!(check_script(exe, &["x".repeat(4097)]).is_err());
+        assert!(check_script(exe, &["a\0b".into()]).is_err());
+        assert!(check_script("/tmp\0/x", &[]).is_err());
+        assert!(check_script("C:\\x\\run.BAT", &[]).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn script_runs_without_shell_interpretation() {
+        let dir = std::env::temp_dir().join(format!("decklight-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let out = dir.join("out; touch injected");
+        assert!(run_script("/usr/bin/touch".into(), vec![out.to_string_lossy().into()]).is_ok());
+        std::thread::sleep(std::time::Duration::from_millis(500));
+        assert!(out.exists());
+        assert!(!dir.join("injected").exists());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

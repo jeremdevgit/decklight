@@ -41,7 +41,7 @@ function manifest(files,path) {
   return value;
 }
 
-function folderId(uuid) {
+export function folderId(uuid) {
   return ((text(uuid).replace(/-/g,'') + '000').match(/.{5}/g) || [])
     .map(s => parseInt(s,16).toString(32).padStart(4,'0')).join('')
     .slice(0,26).toUpperCase().replace(/V/g,'W').replace(/U/g,'V') + 'Z';
@@ -188,12 +188,21 @@ export function importStreamDeckArchive(bytes) {
       report.pages++;
       return page;
     });
-    for (const [index,page] of pages.entries()) {
+    const byDir=new Map(pagePaths.slice(0,40).map((path,i)=>[path.split('/').at(-2),pages[i]]));
+    const topLevel=new Set(refs.map(ref=>folderId(ref)));
+    for (const page of pages) {
       for (const key of page.keys) {
         const uuid=key.elgato?.UUID;
         if (uuid==='com.elgato.streamdeck.page.next' || uuid==='com.elgato.streamdeck.page.previous') {
-          const delta=uuid.endsWith('.next')?1:-1;
-          key.action={kind:'folder',value:pages[(index+delta+pages.length)%pages.length].id};
+          key.action={kind:uuid.endsWith('.next')?'next':'prev',value:''};
+        } else if (uuid==='com.elgato.streamdeck.profile.backtoparent') {
+          key.action={kind:'back',value:''};
+        } else if (uuid==='com.elgato.streamdeck.profile.openchild') {
+          const target=byDir.get(folderId(text(key.elgato?.Settings?.ProfileUUID)));
+          if (target && target!==page) {
+            key.action={kind:'folder',value:target.id};
+            if (!topLevel.has([...byDir].find(([,v])=>v===target)[0]) && !target.parent) target.parent=page.id;
+          } else key.action={kind:'unsupported',value:uuid};
         }
       }
     }
