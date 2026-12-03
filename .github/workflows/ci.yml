@@ -77,4 +77,7 @@ jobs:
       - run: npm ci
       - run: npm audit --audit-level=moderate
       - run: cargo install cargo-audit --locked
-      - run: cargo audit --file src-tauri/Cargo.lock
+      # RUSTSEC-2024-0429 (glib, GTK3 de Tauri sous Linux) : non corrigeable tant que
+      # Tauri n'utilise pas gtk-rs >= 0.20 (risque accepte). Les avertissements
+      # "unmaintained" ne font pas echouer le controle (--deny warnings absent).
+      - run: cargo audit --file src-tauri/Cargo.lock --ignore RUSTSEC-2024-0429
