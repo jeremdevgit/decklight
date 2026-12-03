@@ -1,5 +1,21 @@
 # Changelog / Journal des changements
 
+## Unreleased / Non publié
+
+- Folders: a folder action opens a sub-grid of keys with a back key; new "next page" and "previous page" actions navigate between pages. Existing profiles load unchanged (tested migration).
+- Stream Deck import now keeps folders (open child / back to parent) and page navigation as real folders and next/previous actions.
+- Script actions: run a local program or script with separate arguments, launched directly without a shell. Scripts coming from an imported profile are disabled until you explicitly confirm them, and the full path is always shown.
+- Save format v2 (`decklight-v2`): v1 saves are read and migrated; the `decklight-v1` save is left untouched so you can go back to 0.2.1. File exports carry `version: 2`.
+- Safer editing: changing a key no longer approves an imported script (only an unchanged path and arguments keep their state, anything else asks for confirmation); profiles are capped at 40 pages with a clear message and an invalid state is never saved; folders no longer reachable from any key are cleaned up (empty ones deleted, others detached as ordinary pages); parent cycles are repaired; empty script argument lines are kept except the last; error messages from the native side are translated in all 8 languages.
+- Dependencies: Tauri 2.13, Vite 8.4, `cookie` 0.18.3 (RUSTSEC-2026-0594), `url` 2.5.9 (RUSTSEC-2026-0592).
+
+- Dossiers : une action dossier ouvre une sous-grille de touches avec une touche retour ; de nouvelles actions « page suivante » et « page précédente » permettent de naviguer entre les pages. Les profils existants se chargent sans changement (migration testée).
+- L’import Stream Deck conserve désormais les dossiers (ouvrir un sous-profil / retour au parent) et la navigation entre pages sous forme de vrais dossiers et d’actions suivante/précédente.
+- Actions script : lancer un programme ou un script local avec des arguments séparés, directement et sans shell. Les scripts d’un profil importé sont désactivés tant que vous ne les confirmez pas explicitement, et le chemin complet est toujours affiché.
+- Format de sauvegarde v2 (`decklight-v2`) : les sauvegardes v1 sont lues et migrées ; la sauvegarde `decklight-v1` reste intacte pour revenir à la 0.2.1. Les exports de fichier portent `version: 2`.
+- Édition plus sûre : modifier une touche n’approuve plus un script importé (seuls un chemin et des arguments inchangés gardent leur état, sinon confirmation demandée) ; 40 pages maximum par profil avec un message clair, et un état invalide n’est jamais enregistré ; les dossiers que plus aucune touche n’ouvre sont nettoyés (vides supprimés, les autres détachés en pages ordinaires) ; les cycles de parents sont réparés ; les lignes vides d’arguments de script sont conservées sauf la dernière ; les messages d’erreur du côté natif sont traduits dans les 8 langues.
+- Dépendances : Tauri 2.13, Vite 8.4, `cookie` 0.18.3 (RUSTSEC-2026-0594), `url` 2.5.9 (RUSTSEC-2026-0592).
+
 ## 0.2.1 — 2026-11-11
 
 - Ship installers on every platform: a universal macOS disk image (`.dmg`, Apple silicon and Intel) replaces the ZIP archives, and Linux gains an AppImage next to the `.deb`.
