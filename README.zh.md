@@ -29,7 +29,7 @@ Decklight 是适用于 Windows、macOS 和 Linux 的虚拟操作面板。它使�
 
 - **虚拟布局**：Mini、Original/MK.2、XL、Neo、Plus、Plus XL、Pedal、Studio 和 Mobile，以及自定义网格。
 - **USB 控制** `elgato-streamdeck` 驱动支持的型号：按键图像、按键按下，Plus/Plus XL 旋钮的按下和旋转可分别设置操作。
-- **操作**：打开网站和文件、键盘快捷键、输入文本、媒体键、延时和多步序列。
+- **操作**：打开网站和文件、键盘快捷键、输入文本、媒体键、延时和多步序列、页面与文件夹导航，以及运行你选择的本地程序或脚本（导入时未经你确认绝不会启用）。
 - 多个**配置、页面和文件夹**；每个按键的名称、符号和颜色；JSON 导入/导出。
 - **导入 Stream Deck**：支持 `.streamDeckProfile` 和 `.StreamDeckProfilesBackup` 文件，包含页面、操作、图像和原始设置，添加前会给出报告供你检查。
 

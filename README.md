@@ -29,7 +29,7 @@ Decklight is a virtual action deck for Windows, macOS and Linux. It uses Tauri a
 
 - **Virtual layouts** for Mini, Original/MK.2, XL, Neo, Plus, Plus XL, Pedal, Studio and Mobile, plus custom grids.
 - **USB control** of models supported by the `elgato-streamdeck` driver: key images, key presses, and separate actions for Plus/Plus XL encoder presses and turns.
-- **Actions**: open websites and files, keyboard shortcuts, text typing, media keys, delays and multi-step sequences.
+- **Actions**: open websites and files, keyboard shortcuts, text typing, media keys, delays and multi-step sequences, page and folder navigation, and launching a local program or script you choose (never enabled on import without your confirmation).
 - Multiple **profiles, pages and folders**; per-key names, symbols and colors; JSON import/export.
 - **Stream Deck import**: `.streamDeckProfile` and `.StreamDeckProfilesBackup` files with pages, actions, images and original settings, with a report to review before adding.
 

@@ -29,7 +29,7 @@ Decklight ist ein virtuelles Aktionspult für Windows, macOS und Linux. Es nutzt
 
 - **Virtuelle Layouts** für Mini, Original/MK.2, XL, Neo, Plus, Plus XL, Pedal, Studio und Mobile sowie eigene Raster.
 - **USB-Steuerung** der vom Treiber `elgato-streamdeck` unterstützten Modelle: Tastenbilder, Tastendrücke und getrennte Aktionen für Drücken und Drehen der Regler von Plus/Plus XL.
-- **Aktionen**: Websites und Dateien öffnen, Tastenkürzel, Text eingeben, Medientasten, Pausen und Abfolgen.
+- **Aktionen**: Websites und Dateien öffnen, Tastenkürzel, Text eingeben, Medientasten, Pausen und Abfolgen, Navigation zwischen Seiten und Ordnern sowie Start eines selbst gewählten lokalen Programms oder Skripts (beim Import nie ohne deine Bestätigung aktiviert).
 - Mehrere **Profile, Seiten und Ordner**; Name, Symbol und Farbe pro Taste; JSON-Import/-Export.
 - **Stream-Deck-Import**: `.streamDeckProfile`- und `.StreamDeckProfilesBackup`-Dateien mit Seiten, Aktionen, Bildern und Originaleinstellungen, mit einem Bericht zur Prüfung vor dem Hinzufügen.
 

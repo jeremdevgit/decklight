@@ -29,7 +29,7 @@ Decklight è un pannello di azioni virtuale per Windows, macOS e Linux. Usa Taur
 
 - **Layout virtuali** Mini, Original/MK.2, XL, Neo, Plus, Plus XL, Pedal, Studio e Mobile, più griglie personalizzate.
 - **Controllo USB** dei modelli supportati dal driver `elgato-streamdeck`: immagini dei tasti, pressioni e azioni separate per pressione e rotazione delle manopole di Plus/Plus XL.
-- **Azioni**: aprire siti e file, scorciatoie da tastiera, digitazione di testo, tasti multimediali, attese e sequenze.
+- **Azioni**: aprire siti e file, scorciatoie da tastiera, digitazione di testo, tasti multimediali, attese e sequenze, navigazione tra pagine e cartelle e avvio di un programma o script locale scelto da te (mai attivato all'importazione senza la tua conferma).
 - Più **profili, pagine e cartelle**; nome, simbolo e colore per tasto; importazione/esportazione JSON.
 - **Importazione Stream Deck**: file `.streamDeckProfile` e `.StreamDeckProfilesBackup` con pagine, azioni, immagini e impostazioni originali, con un rapporto da rivedere prima di aggiungerli.
 
