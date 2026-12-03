@@ -1,6 +1,6 @@
 # Changelog / Journal des changements
 
-## Unreleased / Non publié
+## 0.3.0 — 2026-12-03
 
 - Folders: a folder action opens a sub-grid of keys with a back key; new "next page" and "previous page" actions navigate between pages. Existing profiles load unchanged (tested migration).
 - Stream Deck import now keeps folders (open child / back to parent) and page navigation as real folders and next/previous actions.
