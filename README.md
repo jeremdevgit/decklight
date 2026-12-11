@@ -49,6 +49,7 @@ Download the build for your system from the [releases page](https://github.com/j
 ## Safety and privacy
 
 - **No account, cloud, telemetry, shell execution or background server.**
+- **Updates:** the only connection is the update check (github.com, api.github.com, objects.githubusercontent.com), which sends no personal data and can be turned off in Settings. Every update is installed only after its signature is verified.
 - URLs are limited to HTTP, HTTPS and mailto; file actions need an existing absolute path; action values are never passed to a shell.
 - Imported files are checked for size and structure. An exported JSON can contain plugin settings from imported profiles, which may include credentials: treat it as sensitive.
 

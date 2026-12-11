@@ -49,6 +49,7 @@ Lade die Version für dein System von der [Release-Seite](https://github.com/jer
 ## Sicherheit und Datenschutz
 
 - **Kein Konto, keine Cloud, keine Telemetrie, keine Shell-Ausführung, kein Hintergrundserver.**
+- **Updates:** Die einzige Verbindung ist die Update-Suche (github.com, api.github.com, objects.githubusercontent.com); sie sendet keine persönlichen Daten und lässt sich in den Einstellungen abschalten. Jedes Update wird erst nach Prüfung seiner Signatur installiert.
 - URLs nur mit HTTP, HTTPS und mailto; Dateiaktionen brauchen einen existierenden absoluten Pfad; Werte gehen nie an eine Shell.
 - Importierte Dateien werden auf Größe und Struktur geprüft. Ein exportiertes JSON kann Plugin-Einstellungen aus Importen enthalten, eventuell Zugangsdaten: behandle es als vertraulich.
 

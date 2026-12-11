@@ -1,5 +1,17 @@
 # Changelog / Journal des changements
 
+## Non publié / Unreleased
+
+### English
+- Automatic updates: a check 10 seconds after launch, then every 24 hours, shows a discreet banner with the release notes and "Install" / "Later" buttons. The download is verified against a Minisign signature (public key embedded in the app) before the installer replaces the app silently, keeping all data, and the app relaunches. Setting "Check for updates automatically" (on by default) and "Check now" button in Settings. The only connection added is GitHub; nothing personal is sent. Linux .deb installs cannot update in place: the banner links to the releases page. Updates follow the pre-release channel.
+- Releases: the CI signs the installers and the macOS update archive and publishes `latest.json` (also to the permanent `canal-maj` pre-release) with the release.
+- Last manual installation: users must install the first version containing this system by hand; later ones update themselves.
+
+### Français
+- Mise à jour automatique : une vérification 10 secondes après le lancement, puis toutes les 24 heures, affiche un bandeau discret avec les nouveautés et les boutons « Installer » / « Plus tard ». Le téléchargement est vérifié avec une signature Minisign (clé publique intégrée à l'app) avant que l'installateur remplace l'app en silence, en gardant toutes les données, puis l'app se relance. Réglage « Rechercher les mises à jour automatiquement » (activé par défaut) et bouton « Rechercher maintenant » dans les Paramètres. Seule connexion ajoutée : GitHub ; rien de personnel n'est envoyé. Les installations Linux .deb ne peuvent pas se mettre à jour sur place : le bandeau renvoie vers la page des versions. Les mises à jour suivent le canal des préversions.
+- Versions : la CI signe les installateurs et l'archive de mise à jour macOS et publie `latest.json` (aussi dans la préversion permanente `canal-maj`) avec la version.
+- Dernière installation manuelle : il faut installer à la main la première version qui contient ce système ; les suivantes se mettent à jour seules.
+
 ## 0.3.1 — 2026-12-11 — Sécurité / Security
 
 - `serde_json` 1.0.157 : corrige RUSTSEC-2026-0649, RUSTSEC-2026-0650 et RUSTSEC-2026-0659 (lecture de JSON non fiable). `serde` 1.0.230 (la 1.0.229 a été retirée). Aucune nouvelle fonctionnalité.

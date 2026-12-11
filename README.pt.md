@@ -49,6 +49,7 @@ Transfira a versão para o seu sistema na [página de versões](https://github.c
 ## Segurança e privacidade
 
 - **Sem conta, nuvem, telemetria, execução de shell nem servidor em segundo plano.**
+- **Atualizações:** a única ligação é a verificação de atualizações (github.com, api.github.com, objects.githubusercontent.com), que não envia dados pessoais e pode ser desativada nas Configurações. Cada atualização só é instalada após a verificação da sua assinatura.
 - URLs limitados a HTTP, HTTPS e mailto; as ações de ficheiro exigem um caminho absoluto existente; os valores nunca passam por uma shell.
 - Os ficheiros importados são verificados (tamanho e estrutura). Um JSON exportado pode conter definições de plugins importados, por vezes credenciais: trate-o como dado sensível.
 
