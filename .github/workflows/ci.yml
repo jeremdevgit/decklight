@@ -65,7 +65,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p out
-          find src-tauri/target -path '*/bundle/*' \( -name '*.exe' -o -name '*.dmg' -o -name '*.deb' -o -name '*.AppImage' \) -exec cp {} out/ \;
+          find src-tauri/target -path '*/bundle/*' \( -name '*.exe' -o -name '*.dmg' -o -name '*.deb' -o -name 'Decklight_*.AppImage' \) -exec cp {} out/ \;
           ls -la out
           test "$(ls out | wc -l)" -gt 0
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -130,9 +130,11 @@ jobs:
             echo "::error::Secrets UPDATE_SIGNING_KEY and UPDATE_SIGNING_KEY_PASSWORD are required to publish a release (update signing)."
             exit 1
           fi
-          for f in dist/*_x64-setup.exe dist/*.app.tar.gz dist/*_amd64.AppImage; do
+          # The version is bound to each signature (checked by the app: requireSignedVersion).
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          for f in dist/*_x64-setup.exe dist/*.app.tar.gz dist/Decklight_*_amd64.AppImage; do
             test -f "$f"
-            npx tauri signer sign "$f"
+            npx tauri signer sign --app-version "$version" "$f"
           done
       - name: Build latest.json and checksums
         env:
@@ -141,7 +143,7 @@ jobs:
         run: |
           printf '%s' "$RELEASE_NOTES" > notes.txt
           node scripts/make-latest-json.mjs --dir dist --repo "$GITHUB_REPOSITORY" --tag "$RELEASE_TAG" --notes-file notes.txt --out dist/latest.json
-          (cd dist && sha256sum *.exe *.dmg *.deb *.AppImage *.app.tar.gz > SHA256SUMS.txt)
+          (cd dist && sha256sum *.exe *.dmg *.deb Decklight_*.AppImage *.app.tar.gz > SHA256SUMS.txt)
           ls -la dist
       - name: Attach files to the release
         env:
