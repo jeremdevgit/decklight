@@ -29,3 +29,8 @@ test('buildLatest fails on missing signature, missing artifact or odd tag', () =
   assert.throws(() => build({ names: names.filter(n => !n.includes('app.tar.gz')) }), /exactly one/);
   assert.throws(() => build({ tag: 'latest' }), /invalid tag/);
 });
+test('buildLatest announces the given app version when the tag has a pre-release suffix', () => {
+  const j = build({ tag: 'v0.3.2-beta.1', version: '0.3.2' });
+  assert.equal(j.version, '0.3.2');
+  assert.ok(j.platforms['linux-x86_64'].url.includes('/download/v0.3.2-beta.1/'));
+});
