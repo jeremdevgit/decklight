@@ -1,5 +1,10 @@
 # Changelog / Journal des changements
 
+## 0.3.1 — 2026-12-11 — Sécurité / Security
+
+- `serde_json` 1.0.157 : corrige RUSTSEC-2026-0649, RUSTSEC-2026-0650 et RUSTSEC-2026-0659 (lecture de JSON non fiable). `serde` 1.0.230 (la 1.0.229 a été retirée). Aucune nouvelle fonctionnalité.
+- `serde_json` 1.0.157: fixes RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659 (untrusted JSON parsing). `serde` 1.0.230 (1.0.229 was yanked). No new features.
+
 ## 0.3.0 — 2026-12-03
 
 - Folders: a folder action opens a sub-grid of keys with a back key; new "next page" and "previous page" actions navigate between pages. Existing profiles load unchanged (tested migration).
