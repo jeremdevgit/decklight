@@ -49,6 +49,7 @@ Téléchargez la version pour votre système sur la [page des versions](https://
 ## Sécurité et confidentialité
 
 - **Ni compte, ni cloud, ni télémétrie, ni exécution de shell, ni serveur en arrière-plan.**
+- **Mises à jour :** la seule connexion est la recherche de mises à jour (github.com, api.github.com, objects.githubusercontent.com), qui n'envoie aucune donnée personnelle et se désactive dans les Paramètres. Chaque mise à jour n'est installée qu'après vérification de sa signature.
 - Adresses limitées à HTTP, HTTPS et mailto ; les actions fichier exigent un chemin absolu existant ; les valeurs ne passent jamais par un shell.
 - Les fichiers importés sont contrôlés (taille, structure). Un JSON exporté peut contenir des réglages de plugins issus d'un import, parfois des identifiants : traitez-le comme une donnée sensible.
 

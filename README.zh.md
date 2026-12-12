@@ -49,6 +49,7 @@ USB 控制支持 Original、Mini、MK.2、XL、Neo、Plus、Plus XL 和 Pedal（
 ## 安全与隐私
 
 - **无账号、无云服务、无遥测、不执行 shell、无后台服务器。**
+- **更新：** 唯一的网络连接是检查更新（github.com、api.github.com、objects.githubusercontent.com），不发送任何个人数据，可在设置中关闭。每个更新都只有在签名验证通过后才会安装。
 - 网址仅限 HTTP、HTTPS 和 mailto；文件操作需要已存在的绝对路径；操作值永远不会传给 shell。
 - 导入的文件会检查大小和结构。导出的 JSON 可能包含导入配置中的插件设置，其中可能有凭据：请当作敏感数据处理。
 

@@ -160,13 +160,32 @@ fn run_script(program: String, args: Vec<String>) -> Result<(), String> {
     Ok(())
 }
 
+/// How this installation can update itself: "auto" (Windows installer, macOS app, AppImage) or
+/// "manual" (any other Linux install, e.g. the .deb, which Tauri cannot replace in place).
+fn install_kind(os: &str, appimage: bool) -> &'static str {
+    if os == "linux" && !appimage {
+        "manual"
+    } else {
+        "auto"
+    }
+}
+
+#[tauri::command]
+fn update_install_kind() -> &'static str {
+    install_kind(std::env::consts::OS, std::env::var_os("APPIMAGE").is_some())
+}
+
 fn main() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default().plugin(tauri_plugin_process::init());
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+    builder
         .manage(device::DeviceRuntime::default())
         .invoke_handler(tauri::generate_handler![
             send_hotkey,
             type_text,
             open_target,
+            update_install_kind,
             run_script,
             device::list_decks,
             device::connect_deck,
@@ -180,6 +199,14 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn deb_is_manual_appimage_and_others_are_auto() {
+        assert_eq!(install_kind("linux", false), "manual");
+        assert_eq!(install_kind("linux", true), "auto");
+        assert_eq!(install_kind("windows", false), "auto");
+        assert_eq!(install_kind("macos", false), "auto");
+    }
+
     #[test]
     fn rejects_unknown_and_unbounded_shortcuts() {
         assert!(map_key("Ctrl").is_ok());

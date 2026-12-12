@@ -49,6 +49,7 @@ Descarga la versión para tu sistema en la [página de versiones](https://github
 ## Seguridad y privacidad
 
 - **Sin cuenta, nube, telemetría, ejecución de shell ni servidor en segundo plano.**
+- **Actualizaciones:** la única conexión es la búsqueda de actualizaciones (github.com, api.github.com, objects.githubusercontent.com), que no envía datos personales y se puede desactivar en Ajustes. Cada actualización solo se instala tras verificar su firma.
 - URL limitadas a HTTP, HTTPS y mailto; las acciones de archivo exigen una ruta absoluta existente; los valores nunca pasan por un shell.
 - Los archivos importados se comprueban (tamaño y estructura). Un JSON exportado puede contener ajustes de plugins importados, a veces credenciales: trátalo como dato sensible.
 

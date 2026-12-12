@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  release:
+    types: [published]
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,6 +13,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
+    if: github.event_name != 'release' || github.event.release.tag_name != 'canal-maj'
     name: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -44,20 +47,25 @@ jobs:
       - run: cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
       - name: Build Windows installer
         if: runner.os == 'Windows'
-        run: npm run desktop:build -- --bundles nsis
+        run: npm run desktop:build -- --config src-tauri/tauri.ci.json --bundles nsis
       - name: Build Linux packages
         if: runner.os == 'Linux'
-        run: npm run desktop:build -- --bundles deb,appimage
+        run: npm run desktop:build -- --config src-tauri/tauri.ci.json --bundles deb,appimage
       - name: Build universal macOS disk image
         if: runner.os == 'macOS'
         run: |
           rustup target add x86_64-apple-darwin aarch64-apple-darwin
-          npm run desktop:build -- --target universal-apple-darwin --bundles dmg
+          npm run desktop:build -- --config src-tauri/tauri.ci.json --target universal-apple-darwin --bundles app,dmg
+          # Update archive of the app (signed later, in the publication job, which alone holds the key).
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          app=$(find src-tauri/target/universal-apple-darwin/release/bundle/macos -maxdepth 1 -name '*.app' | head -n 1)
+          mkdir -p out
+          tar -czf "out/Decklight_${version}_universal.app.tar.gz" -C "$(dirname "$app")" "$(basename "$app")"
       - name: Collect installers
         shell: bash
         run: |
           mkdir -p out
-          find src-tauri/target -path '*/bundle/*' \( -name '*.exe' -o -name '*.dmg' -o -name '*.deb' -o -name '*.AppImage' \) -exec cp {} out/ \;
+          find src-tauri/target -path '*/bundle/*' \( -name '*.exe' -o -name '*.dmg' -o -name '*.deb' -o -name 'Decklight_*.AppImage' \) -exec cp {} out/ \;
           ls -la out
           test "$(ls out | wc -l)" -gt 0
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -65,6 +73,7 @@ jobs:
           name: Decklight-${{ matrix.artifact }}
           path: out/*
   security:
+    if: github.event_name != 'release' || github.event.release.tag_name != 'canal-maj'
     name: Dependency audit
     runs-on: ubuntu-24.04
     steps:
@@ -81,3 +90,72 @@ jobs:
       # Tauri n'utilise pas gtk-rs >= 0.20 (risque accepte). Les avertissements
       # "unmaintained" ne font pas echouer le controle (--deny warnings absent).
       - run: cargo audit --file src-tauri/Cargo.lock --ignore RUSTSEC-2024-0429
+  publication:
+    name: Sign and publish update files
+    # Only for a published release; this is the only job that holds the signing key and write access.
+    if: github.event_name == 'release' && github.event.release.tag_name != 'canal-maj'
+    needs: [build, security]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: Decklight-*
+          merge-multiple: true
+          path: dist
+      - name: Check the release tag matches the app version
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          if [ "$RELEASE_TAG" != "v$version" ]; then
+            echo "::error::Release tag $RELEASE_TAG does not match the app version v$version"
+            exit 1
+          fi
+      - name: Sign the update files
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.UPDATE_SIGNING_KEY_PASSWORD }}
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ] || [ -z "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD" ]; then
+            echo "::error::Secrets UPDATE_SIGNING_KEY and UPDATE_SIGNING_KEY_PASSWORD are required to publish a release (update signing)."
+            exit 1
+          fi
+          # The version is bound to each signature (checked by the app: requireSignedVersion).
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          for f in dist/*_x64-setup.exe dist/*.app.tar.gz dist/Decklight_*_amd64.AppImage; do
+            test -f "$f"
+            npx tauri signer sign --app-version "$version" "$f"
+          done
+      - name: Build latest.json and checksums
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_NOTES: ${{ github.event.release.body }}
+        run: |
+          printf '%s' "$RELEASE_NOTES" > notes.txt
+          node scripts/make-latest-json.mjs --dir dist --repo "$GITHUB_REPOSITORY" --tag "$RELEASE_TAG" --notes-file notes.txt --out dist/latest.json
+          (cd dist && sha256sum *.exe *.dmg *.deb Decklight_*.AppImage *.app.tar.gz > SHA256SUMS.txt)
+          ls -la dist
+      - name: Attach files to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload --repo "$GITHUB_REPOSITORY" --clobber -- "$RELEASE_TAG" dist/*
+      - name: Update the permanent pre-release channel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Pre-release apps read latest.json from the permanent "canal-maj" pre-release (never "latest").
+          gh release view canal-maj --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create canal-maj --repo "$GITHUB_REPOSITORY" --prerelease --latest=false \
+            --title "Canal de mise à jour / Update channel" \
+            --notes "Fichier latest.json lu par l'application pour la mise à jour automatique. Ne pas supprimer. / latest.json read by the app for automatic updates. Do not delete."
+          gh release upload --repo "$GITHUB_REPOSITORY" --clobber -- canal-maj dist/latest.json

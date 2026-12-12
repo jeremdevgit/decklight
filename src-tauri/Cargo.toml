@@ -18,6 +18,11 @@ serde = { version = "1", features = ["derive"] }
 image = { version = "0.25", default-features = false }
 font8x8 = "0.3"
 opener = "0.9"
+tauri-plugin-process = "2"
+serde_json = "1"
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-updater = "2"
 
 [profile.release]
 strip = true
