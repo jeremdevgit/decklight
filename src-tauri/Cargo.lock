@@ -554,7 +554,7 @@ dependencies = [
 
 [[package]]
 name = "decklight"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "elgato-streamdeck",
  "enigo",
